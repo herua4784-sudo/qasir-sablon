@@ -627,7 +627,7 @@
 
 <script>
 'use strict';
-const VERSI = '5.80', API_MIN = 19;
+const VERSI = '5.81', API_MIN = 19;
 const K_ANTRE = 'qsg_antre_v2', K_SNAP = 'qsg_snap_v2';   // antrean (kecil, disimpan seketika) dan salinan data (besar, disimpan setelah sinkron)
 const K_OP = 'qsg_op';   // biaya operator per pcs yang terakhir dipakai (isian bawaan item berikutnya)
 const K_DATA = 'qsg_data_v1', K_CFG = 'qsg_cfg_v1', K_NOTA_LAMA = 'qsg_nota_v1', K_VIA = 'qsg_via';
@@ -2253,6 +2253,17 @@ function lapLabaBersih(v) {
   out.push(B('Harga Pokok Penjualan', n0(L.modal), { k: 'tb' }), '<div style="height:14px"></div>', B('LABA KOTOR', warnaAngka(L.kotor), { k: 'gd' }), '<div style="height:10px"></div>');
   out.push(B('Biaya Operator Mesin', n0(L.op)), B('Bahan Habis Pakai (tinta, film, dll)', n0(L.bahan)), ...perKat.map((g) => B(esc(g.k), n0(g.a))), ...(L.rugi ? [B('Kerugian Stok (Rusak/Hilang)', n0(L.rugi))] : []), B('Total Biaya', n0(L.op + L.bahan + L.peng + L.rugi), { k: 'tb' }), '<div style="height:14px"></div>', B('LABA BERSIH', warnaAngka(L.bersih), { k: 'gd' }));
   if (d.nb.length) { const g = grup(d.nb, (r) => String(r.Kategori).trim(), (r) => [Number(r.Jumlah) || 0, 0]).sort((x, y) => y.a - x.a); out.push(`<div class="kosong">Uang keluar yang tidak dihitung sebagai biaya (tetap tercatat di Arus Kas): ${g.map((x) => esc(x.k) + ' ' + n0(x.a)).join(' · ')}</div>`); }
+  { // laba ditahan & batas setoran
+    const persen = Math.min(100, Math.max(0, parseFloat(String(v.cfg.persenTahan == null || v.cfg.persenTahan === '' ? 20 : v.cfg.persenTahan).replace(',', '.')) || 0));
+    const bersih = Math.max(0, L.bersih), tahan = Math.round(bersih * persen / 100), boleh = bersih - tahan;
+    const setor = jml(v.Pengeluaran.filter((r) => String(r.Kategori || '').trim().toLowerCase() === 'setor laba bersih' && tglBiaya(r) >= LP.dari && tglBiaya(r) <= LP.sampai), (r) => r.Jumlah);
+    const sisa = boleh - setor, kas = kasSampai(aliranKas(v), hariIni(), false);
+    out.push('<div style="height:14px"></div>', B('LABA BERSIH', n0(L.bersih), { k: 'tb' }),
+      B(`Laba ditahan <input id="lb_tahan" type="text" inputmode="decimal" value="${String(persen).replace('.', ',')}" style="width:54px;text-align:center"> %`, n0(tahan), { sg: '−' }),
+      B('Boleh disetor', n0(boleh), { k: 'tb' }), B('Sudah disetor', n0(setor), { sg: '−' }),
+      B(sisa < 0 ? 'Setoran melebihi batas' : 'Sisa belum disetor', n0(Math.abs(sisa)), { k: 'gd' }), B('Kas tersedia saat ini', n0(kas)),
+      `<div class="kosong" style="text-align:left">${L.bersih <= 0 ? 'Laba bersih periode ini nol atau rugi, jadi tidak ada yang bisa disetor. ' : ''}${sisa > kas ? 'Kas saat ini lebih kecil dari sisa setoran: setor sebesar kas yang ada dulu. ' : ''}"Sudah disetor" dihitung dari catatan Pengeluaran kategori Setor Laba Bersih yang kolom <i>Untuk bulan</i>-nya sama dengan bulan laporan (bila kosong, dari tanggal bayarnya).</div>`);
+  }
   if (L.tanpa) {
     const idB = new Set(v.Barang.map((x) => x.ID));
     out.push(`<div class="kosong">${L.tanpa} item All-In modalnya terhitung 0:<br>` + L.daftarTanpa.map(({ nota, it }) => {
@@ -2796,6 +2807,7 @@ $('pl_tutup').addEventListener('change', previewPL);
 $('pl_itemAdd').addEventListener('change', () => { const v = $('pl_itemAdd').value; if (!v.trim()) return; const b = cocokBarang(v); if (!b) { pesan('Item tidak ada di menu Item.'); return; } if (!PLE.items.includes(b.ID)) PLE.items.push(b.ID); $('pl_itemAdd').value = ''; renderChipsPL(); previewPL(); });
 PL_TIER.forEach((t) => { pasangRibuan($('pl_h' + t)); $('pl_h' + t).addEventListener('input', previewPL); });
 $('pl_batas').addEventListener('change', () => { const v = parseFloat($('pl_batas').value.replace(',', '.')); if (v > 0 && v < 100) { antre({ op: 'setel', key: 'batasMargin', value: String(v) }); } renderPL(); });
+document.addEventListener('change', (e) => { if (e.target && e.target.id === 'lb_tahan') { const x = parseFloat(e.target.value.replace(',', '.')); if (x >= 0 && x <= 100) antre({ op: 'setel', key: 'persenTahan', value: String(x) }); renderLap(); } });
 $('n_cari').addEventListener('input', tunda(() => { notaTampil = 0; renderNota(lihat()); }, 150));
 $('dk_baru').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); tambahKatBaru(); } });
 ['u_saldo', 'it_harga', 'it_jml', 'it_op', 'b_jml', 'bb_jml', 't_ongkir', 't_lainRp', 'kal_operator', 'kal_qty', 'kal_hargaJual'].forEach((id) => pasangRibuan($(id)));
