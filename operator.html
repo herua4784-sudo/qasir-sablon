@@ -32,6 +32,7 @@
   .nrow .items { margin-top: 6px; }
   .nrow .irow { display: flex; justify-content: space-between; padding: 3px 0; font-size: 15.5px; color: #333; }
   .nrow .irow .q { font-weight: 700; flex: none; margin-left: 10px; }
+  .nrow .wrn { font-size: 13.5px; color: #1d4ed8; margin: 0 0 2px 0; font-weight: 600; }
   .nrow .cat { font-size: 13.5px; color: #b45309; margin: 0 0 4px 0; font-style: italic; }
   .crow { display: flex; gap: 14px; padding: 13px 16px; border-bottom: 1px solid #dcdcdc; align-items: center; cursor: pointer; }
   .crow:active { background: #f3f3f3; }
@@ -253,8 +254,8 @@ function render() {
     const blnAda = Array.from(new Set(DATA.pesanan.map((o) => String(o.tanggal).slice(0, 7)).filter((m) => /^\d{4}-\d{2}$/.test(m)))).sort().reverse();
     const filOpt = '<option value="">Semua Bulan</option>' + blnAda.map((m) => `<option value="${m}"${m === FIL_BLN ? ' selected' : ''}>${BLN_OP[+m.slice(5) - 1]} ${m.slice(0, 4)}</option>`).join('');
     const filter = blnAda.length ? `<div class="sumsel"><select onchange="setFilBulan(this.value)">${filOpt}</select></div>` : '';
-    const arr = DATA.pesanan.filter((o) => (!FIL_BLN || String(o.tanggal).slice(0, 7) === FIL_BLN) && (!q || (o.pelanggan + ' ' + o.items.map((i) => i.nama + ' ' + (i.catatan || '')).join(' ')).toLowerCase().indexOf(q) >= 0));
-    $('isi').innerHTML = filter + (arr.length ? arr.map((o) => `<div class="nrow"><div class="av">${esc(ini(o.pelanggan))}</div><div class="nb"><div class="l1"><span class="nm">${esc(o.pelanggan || 'CASH')}</span></div><div class="l2">${tglDMY(o.tanggal)}${o.jam ? ' ' + esc(o.jam) : ''}</div><div class="items">${o.items.map((i) => `<div class="irow"><span>${esc(i.nama)}</span><span class="q">${nf(i.jumlah)} ${esc(i.satuan)}</span></div>${i.catatan ? `<div class="cat">📝 ${esc(i.catatan)}</div>` : ''}`).join('')}</div></div></div>`).join('')
+    const arr = DATA.pesanan.filter((o) => (!FIL_BLN || String(o.tanggal).slice(0, 7) === FIL_BLN) && (!q || (o.pelanggan + ' ' + o.items.map((i) => i.nama + ' ' + (i.warna || '') + ' ' + (i.catatan || '')).join(' ')).toLowerCase().indexOf(q) >= 0));
+    $('isi').innerHTML = filter + (arr.length ? arr.map((o) => `<div class="nrow"><div class="av">${esc(ini(o.pelanggan))}</div><div class="nb"><div class="l1"><span class="nm">${esc(o.pelanggan || 'CASH')}</span></div><div class="l2">${tglDMY(o.tanggal)}${o.jam ? ' ' + esc(o.jam) : ''}</div><div class="items">${o.items.map((i) => `<div class="irow"><span>${esc(i.nama)}</span><span class="q">${nf(i.jumlah)} ${esc(i.satuan)}</span></div>${i.warna ? `<div class="wrn">🎨 Warna ${esc(i.warna)}</div>` : ''}${i.catatan ? `<div class="cat">📝 ${esc(i.catatan)}</div>` : ''}`).join('')}</div></div></div>`).join('')
       : `<div class="kosong">${q || FIL_BLN ? 'Tidak ada pesanan yang cocok.' : 'Belum ada pesanan.'}</div>`);
   } else if (TAB === 'stok') {
     const arr = DATA.stok.filter((s) => !q || s.nama.toLowerCase().indexOf(q) >= 0);
