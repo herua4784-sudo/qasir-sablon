@@ -628,7 +628,7 @@
 
 <script>
 'use strict';
-const VERSI = '5.83', API_MIN = 19;
+const VERSI = '5.84', API_MIN = 19;
 const K_ANTRE = 'qsg_antre_v2', K_SNAP = 'qsg_snap_v2';   // antrean (kecil, disimpan seketika) dan salinan data (besar, disimpan setelah sinkron)
 const K_OP = 'qsg_op';   // biaya operator per pcs yang terakhir dipakai (isian bawaan item berikutnya)
 const K_DATA = 'qsg_data_v1', K_CFG = 'qsg_cfg_v1', K_NOTA_LAMA = 'qsg_nota_v1', K_VIA = 'qsg_via';
@@ -2216,8 +2216,17 @@ function lapLabaJual(v) {
   out.push(R('Penjualan', n0(L.pj)), R('Modal (HPP Barang Terjual)', '− ' + n0(L.modal), '', L.tanpa ? `${L.tanpa} item All-In belum punya HPP (bukan item stok / belum ada pembelian)` : 'HPP rata-rata tertimbang: harga beli + biaya travel'), R('Laba Kotor', warnaAngka(L.kotor), 'tebal'), JD('MODAL PER ITEM'));
   const its = []; ps.forEach((o) => o.Items.forEach((it) => its.push(it)));
   grup(its.filter((i) => i.Kategori === KAT_ALLIN), (i) => String(i.Deskripsi).trim().toLowerCase(), (i) => [i.Modal, pcsItem(i)]).sort((x, y) => y.a - x.a).forEach((g) => out.push(R(esc(g.c.Deskripsi), n0(g.a), '', `${nf(g.b)} pcs terjual`)));
-  out.push(JD('PER NOTA'));
-  ps.slice().sort(urutNota).forEach((o) => out.push(R(esc(o.Pelanggan), warnaAngka(o.Total - o.Modal), '', `${esc(o.NoInvoice || '')} · ${tglDMY(o.Tanggal)} · total ${n0(o.Total)} − modal ${n0(o.Modal)}`)));
+  const mg = (lb, jual) => (jual > 0 ? (lb / jual * 100).toFixed(1).replace('.', ',') + '%' : '-');
+  out.push(R('Biaya Operator', '− ' + n0(L.op)), R('Laba setelah Modal + Operator', warnaAngka(L.kotor - L.op), 'tebal', 'Margin ' + mg(L.kotor - L.op, L.pj)));
+  out.push(JD('PER NOTA (modal gelas + operator, per item)'));
+  ps.slice().sort(urutNota).forEach((o) => {
+    const lb = o.Total - o.Modal - o.BiayaOperator;
+    out.push(R(esc(o.Pelanggan), warnaAngka(lb), 'tebal', `${esc(o.NoInvoice || '')} · ${tglDMY(o.Tanggal)}<br>Total ${n0(o.Total)} − modal ${n0(o.Modal)} − operator ${n0(o.BiayaOperator)}<br>Margin ${mg(lb, o.Total)}`));
+    o.Items.forEach((it) => {
+      const sb = subItem(it), pc = pcsItem(it), lbI = sb - it.Modal - (Number(it.BiayaOperator) || 0);
+      out.push(R(`<span style="padding-left:14px">${esc(it.Deskripsi)}</span>`, warnaAngka(lbI), '', `<span style="padding-left:14px">${nf(pc)} pcs · jual ${n0(sb)}<br></span><span style="padding-left:14px">modal gelas ${n0(it.Modal)} (${pc ? nf(it.Modal / pc) : '-'}/pcs) · operator ${n0(it.BiayaOperator)}<br></span><span style="padding-left:14px">margin ${mg(lbI, sb)}${it.TanpaHPP ? ' · ⚠ belum ada HPP' : ''}</span>`));
+    });
+  });
   return out;
 }
 function lapOperator(v) {
