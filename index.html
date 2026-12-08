@@ -627,7 +627,7 @@
 
 <script>
 'use strict';
-const VERSI = '5.81', API_MIN = 19;
+const VERSI = '5.82', API_MIN = 19;
 const K_ANTRE = 'qsg_antre_v2', K_SNAP = 'qsg_snap_v2';   // antrean (kecil, disimpan seketika) dan salinan data (besar, disimpan setelah sinkron)
 const K_OP = 'qsg_op';   // biaya operator per pcs yang terakhir dipakai (isian bawaan item berikutnya)
 const K_DATA = 'qsg_data_v1', K_CFG = 'qsg_cfg_v1', K_NOTA_LAMA = 'qsg_nota_v1', K_VIA = 'qsg_via';
@@ -2440,7 +2440,7 @@ const ACT = {
   strip: () => { if (!S.cfg.url || !S.cfg.token) bukaTab('setting'); else sinkron(); },
   cariNota: () => { const r = $('n_carirow'), buka = r.style.display === 'none'; r.style.display = buka ? '' : 'none'; if (buka) $('n_cari').focus(); else { $('n_cari').value = ''; render(); } },
   menuNota: () => popup([{ a: 'menuBuka', d: 'pelanggan', t: 'Pelanggan' }, { a: 'menuBuka', d: 'pembelian', t: 'Pembelian' }, { a: 'menuBuka', d: 'pengeluaran', t: 'Pengeluaran' }, { a: 'menuBuka', d: 'transfer', t: 'Transfer / Setoran' }]),
-  menuItem: () => popup([{ a: 'priceList', t: 'Price List Harga Jual' }, { a: 'menuBuka', d: 'penyesuaian', t: 'Penyesuaian Stok' }]),
+  menuItem: () => popup([{ a: 'daftarBelanja', t: 'Daftar Belanja' }, { a: 'priceList', t: 'Price List Harga Jual' }, { a: 'menuBuka', d: 'penyesuaian', t: 'Penyesuaian Stok' }]),
   priceList: () => { tutupPopup(); renderPL(); bukaLayar('l_pricelist'); },
   plBaru: () => bukaPL(null),
   plEdit: (el) => bukaPL(el.dataset.id),
@@ -2448,7 +2448,7 @@ const ACT = {
   plHapus: () => hapusPL(),
   plHapusItem: (el) => { PLE.items = PLE.items.filter((x) => x !== el.dataset.id); renderChipsPL(); previewPL(); },
   plIsi: () => isiContohPL(),
-  menuBahan: () => popup([{ a: 'daftarBelanja', t: 'Daftar Belanja' }, { a: 'menuBuka', d: 'mutasibahan', t: 'Catat Tambah/Pakai Bahan' }]),
+  menuBahan: () => popup([{ a: 'menuBuka', d: 'mutasibahan', t: 'Catat Tambah/Pakai Bahan' }]),
   daftarBelanja: () => { tutupPopup(); renderBelanja(); bukaLayar('l_belanja'); },
   belanjaPilih: () => { $('bp_cari').value = ''; renderBelanjaPilih(); $('dlgBelanjaPilih').showModal(); },
   belanjaToggle: (el) => belanjaToggle(el.dataset.n),
