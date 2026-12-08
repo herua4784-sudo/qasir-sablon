@@ -631,7 +631,7 @@
 
 <script>
 'use strict';
-const VERSI = '5.85', API_MIN = 19;
+const VERSI = '5.86', API_MIN = 19;
 const K_ANTRE = 'qsg_antre_v2', K_SNAP = 'qsg_snap_v2';   // antrean (kecil, disimpan seketika) dan salinan data (besar, disimpan setelah sinkron)
 const K_OP = 'qsg_op';   // biaya operator per pcs yang terakhir dipakai (isian bawaan item berikutnya)
 const K_DATA = 'qsg_data_v1', K_CFG = 'qsg_cfg_v1', K_NOTA_LAMA = 'qsg_nota_v1', K_VIA = 'qsg_via';
@@ -2810,6 +2810,7 @@ function bukaPL(id) {
   const r = id ? lihat().HargaJual.find((x) => x.ID === id) : null;
   PLE = { id: r ? r.ID : null, items: r ? plIds(r) : [] };
   $('pl_judul').textContent = r ? 'Ubah Baris' : 'Tambah Baris';
+  $('dl_plkel').innerHTML = PL_KEL.concat(lihat().HargaJual.map((x) => x.Kelompok).filter(Boolean)).filter((k, i, z) => z.indexOf(k) === i).map((k) => `<option value="${esc(k)}"></option>`).join('');
   $('pl_kel').value = r ? r.Kelompok : 'Gelas Plastik'; $('pl_nama').value = r ? r.Nama : ''; $('pl_itemAdd').value = '';
   $('pl_tutup').value = r && r.TutupID ? plNamaBrg(r.TutupID) : '';
   PL_TIER.forEach((t) => { const v = r ? plHarga(r, t) : 0; $('pl_h' + t).value = v ? formatRibuan(String(v)) : ''; });
