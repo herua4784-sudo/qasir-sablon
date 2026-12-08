@@ -631,7 +631,7 @@
 
 <script>
 'use strict';
-const VERSI = '5.86', API_MIN = 19;
+const VERSI = '5.87', API_MIN = 19;
 const K_ANTRE = 'qsg_antre_v2', K_SNAP = 'qsg_snap_v2';   // antrean (kecil, disimpan seketika) dan salinan data (besar, disimpan setelah sinkron)
 const K_OP = 'qsg_op';   // biaya operator per pcs yang terakhir dipakai (isian bawaan item berikutnya)
 const K_DATA = 'qsg_data_v1', K_CFG = 'qsg_cfg_v1', K_NOTA_LAMA = 'qsg_nota_v1', K_VIA = 'qsg_via';
@@ -2456,6 +2456,7 @@ const ACT = {
   menuItem: () => popup([{ a: 'daftarBelanja', t: 'Daftar Belanja' }, { a: 'priceList', t: 'Price List Harga Jual' }, { a: 'menuBuka', d: 'penyesuaian', t: 'Penyesuaian Stok' }]),
   priceList: () => { tutupPopup(); renderPL(); bukaLayar('l_pricelist'); },
   plBaru: () => bukaPL(null),
+  plKel: (el) => plGantiKel(el.dataset.k),
   plPilih: (el) => { const id = el.dataset.id; if (PL_PILIH.has(id)) PL_PILIH.delete(id); else PL_PILIH.add(id); renderPL(); },
   plPilihSemua: () => { const a = lihat().HargaJual; if (PL_PILIH.size === a.length) PL_PILIH.clear(); else a.forEach((r) => PL_PILIH.add(r.ID)); renderPL(); },
   plKirimWA: () => plKirimWA(),
@@ -2707,6 +2708,14 @@ const PL_JASA = 'Jasa Sablon Saja';
 const PL_KEL = ['Gelas Plastik', 'Gelas PET', 'Gelas Injection', 'Paper Cup', PL_JASA];
 let PLE = { id: null, items: [] };
 const PL_PILIH = new Set();
+const plKelUrut = (rows) => { const u = {}; rows.forEach((r) => { const n = Number(r.Urut) || 0; if (!(r.Kelompok in u) || n < u[r.Kelompok]) u[r.Kelompok] = n; }); return Object.keys(u).sort((a, b) => u[a] - u[b]); };
+function plGantiKel(lama) {
+  const baru = (window.prompt('Ganti nama kelompok "' + lama + '" menjadi:', lama) || '').trim();
+  if (!baru || baru === lama) return;
+  const rs = lihat().HargaJual.filter((r) => r.Kelompok === lama);
+  rs.forEach((r) => antre({ op: 'ubah', sheet: 'HargaJual', id: r.ID, row: { Kelompok: baru } }));
+  renderPL(); pesan(`Kelompok diganti di ${rs.length} baris.`);
+}
 function renderKirimPL() {
   const ada = new Set(lihat().HargaJual.map((r) => r.ID)); [...PL_PILIH].forEach((id) => { if (!ada.has(id)) PL_PILIH.delete(id); });
   const n = PL_PILIH.size, tot = ada.size;
@@ -2716,7 +2725,7 @@ function renderKirimPL() {
 }
 function teksPriceList() {
   const rows = lihat().HargaJual.filter((r) => PL_PILIH.has(r.ID)).sort((a, b) => (Number(a.Urut) || 0) - (Number(b.Urut) || 0)), out = ['*PRICE LIST SABLON GELAS*'];
-  PL_KEL.concat(rows.map((r) => r.Kelompok).filter((k) => !PL_KEL.includes(k))).filter((k, i, a) => a.indexOf(k) === i).forEach((kel) => {
+  plKelUrut(rows).forEach((kel) => {
     const rs = rows.filter((r) => r.Kelompok === kel); if (!rs.length) return;
     out.push('', '*' + kel.toUpperCase() + '*');
     rs.forEach((r) => { const T = plTier(r); out.push('', r.Nama + (kel === PL_JASA ? ' (bawa gelas sendiri)' : '')); T.forEach((t) => out.push(`${n0(t)} pcs : Rp ${n0(plHarga(r, t))}/pcs`)); });
@@ -2766,9 +2775,9 @@ function renderPL() {
   if (document.activeElement !== $('pl_batas')) $('pl_batas').value = String(batas).replace('.', ',');
   if (!rows.length) { $('pl_ringkas').textContent = ''; renderKirimPL(); $('pl_list').innerHTML = '<div class="kosong">Price List masih kosong.<br><br><button class="bt" data-a="plIsi" style="padding:10px 18px">Isi dari Price List saya</button><br><br>atau ketuk + di kanan atas untuk menambah satu per satu.</div>'; pasangIkon(); return; }
   let butuh = 0, belum = 0; const html = [];
-  PL_KEL.concat(rows.map((r) => r.Kelompok).filter((k) => !PL_KEL.includes(k))).filter((k, i, a) => a.indexOf(k) === i).forEach((kel) => {
+  plKelUrut(rows).forEach((kel) => {
     const rs = rows.filter((r) => r.Kelompok === kel); if (!rs.length) return;
-    html.push(`<div class="plk">${esc(kel.toUpperCase())}</div>`);
+    html.push(`<div class="plk" data-a="plKel" data-k="${esc(kel)}">${esc(kel.toUpperCase())} <span style="font-weight:400;color:#888">✎ ganti nama</span></div>`);
     rs.forEach((r) => {
       const e = plEval(r, ent, batas), m = e.m, ids = plIds(r);
       const perlu = e.tiers.filter((x) => x.st === 'tp' || x.st === 'rg'); if (perlu.length) butuh++; if (!m.ok) belum++;
