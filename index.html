@@ -631,7 +631,7 @@
 
 <script>
 'use strict';
-const VERSI = '5.87', API_MIN = 19;
+const VERSI = '5.88', API_MIN = 19;
 const K_ANTRE = 'qsg_antre_v2', K_SNAP = 'qsg_snap_v2';   // antrean (kecil, disimpan seketika) dan salinan data (besar, disimpan setelah sinkron)
 const K_OP = 'qsg_op';   // biaya operator per pcs yang terakhir dipakai (isian bawaan item berikutnya)
 const K_DATA = 'qsg_data_v1', K_CFG = 'qsg_cfg_v1', K_NOTA_LAMA = 'qsg_nota_v1', K_VIA = 'qsg_via';
@@ -2721,7 +2721,7 @@ function renderKirimPL() {
   const n = PL_PILIH.size, tot = ada.size;
   $('pl_kirim').style.display = tot ? '' : 'none';
   $('pl_kirim').innerHTML = `<div class="n">${n ? n + ' gelas dipilih. Yang dikirim hanya harga jual (tanpa modal/margin).' : 'Centang gelas yang mau dikirim ke pelanggan.'}</div>`
-    + `<button class="bt" data-a="plKirimWA"${n ? '' : ' disabled'}>Kirim WhatsApp</button><button class="bt putih" data-a="plSalin"${n ? '' : ' disabled'}>Salin teks</button><button class="bt putih" data-a="plPilihSemua">${n === tot ? 'Kosongkan' : 'Pilih semua'}</button>`;
+    + `<button class="bt" data-a="plSalin"${n ? '' : ' disabled'}>Salin teks</button>`;
 }
 function teksPriceList() {
   const rows = lihat().HargaJual.filter((r) => PL_PILIH.has(r.ID)).sort((a, b) => (Number(a.Urut) || 0) - (Number(b.Urut) || 0)), out = ['*PRICE LIST SABLON GELAS*'];
