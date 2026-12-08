@@ -284,6 +284,8 @@
   .plc .s { font-size:13px; color:#777; margin-top:2px; }
   .plc .w { font-size:13px; color:#b91c1c; margin-top:3px; }
   .plc .u { font-size:13px; color:#b9770e; margin-top:4px; }
+  .plc { position:relative; padding-left:52px; } .plck { position:absolute; left:12px; top:12px; width:30px; height:30px; border:2px solid #999; border-radius:6px; background:#fff; font-size:18px; line-height:1; padding:0; color:#fff; cursor:pointer; } .plck.on { background:#1e8449; border-color:#1e8449; }
+  .plkirim { position:sticky; top:0; z-index:3; background:#fff; border-bottom:1px solid #ddd; padding:8px 16px; display:flex; gap:8px; flex-wrap:wrap; align-items:center; } .plkirim .bt { padding:9px 12px; font-size:14px; } .plkirim .n { font-size:13px; color:#555; flex:1 1 100%; }
   .plk { padding:10px 16px; background:#f6f6f6; font-weight:700; font-size:13px; letter-spacing:.4px; border-bottom:1px solid #e4e4e4; }
   .st-ok { color:#1e8449; } .st-tp { color:#b9770e; } .st-rg { color:#b91c1c; font-weight:700; }
   .chipx { display:inline-flex; align-items:center; gap:6px; background:#f0f0f0; border-radius:14px; padding:4px 6px 4px 12px; margin:0 6px 6px 0; font-size:14px; }
@@ -432,6 +434,7 @@
     <div class="isi">
       <div style="padding:10px 16px 4px"><div class="fl" style="margin:0"><label for="pl_batas">Batas margin aman (%)</label><input id="pl_batas" type="text" inputmode="decimal" autocomplete="off"></div></div>
       <div class="info-stok" id="pl_ringkas" style="padding:4px 16px 10px"></div>
+      <div class="plkirim" id="pl_kirim"></div>
       <div id="pl_list"></div>
     </div>
   </div>
@@ -628,7 +631,7 @@
 
 <script>
 'use strict';
-const VERSI = '5.84', API_MIN = 19;
+const VERSI = '5.85', API_MIN = 19;
 const K_ANTRE = 'qsg_antre_v2', K_SNAP = 'qsg_snap_v2';   // antrean (kecil, disimpan seketika) dan salinan data (besar, disimpan setelah sinkron)
 const K_OP = 'qsg_op';   // biaya operator per pcs yang terakhir dipakai (isian bawaan item berikutnya)
 const K_DATA = 'qsg_data_v1', K_CFG = 'qsg_cfg_v1', K_NOTA_LAMA = 'qsg_nota_v1', K_VIA = 'qsg_via';
@@ -2453,6 +2456,10 @@ const ACT = {
   menuItem: () => popup([{ a: 'daftarBelanja', t: 'Daftar Belanja' }, { a: 'priceList', t: 'Price List Harga Jual' }, { a: 'menuBuka', d: 'penyesuaian', t: 'Penyesuaian Stok' }]),
   priceList: () => { tutupPopup(); renderPL(); bukaLayar('l_pricelist'); },
   plBaru: () => bukaPL(null),
+  plPilih: (el) => { const id = el.dataset.id; if (PL_PILIH.has(id)) PL_PILIH.delete(id); else PL_PILIH.add(id); renderPL(); },
+  plPilihSemua: () => { const a = lihat().HargaJual; if (PL_PILIH.size === a.length) PL_PILIH.clear(); else a.forEach((r) => PL_PILIH.add(r.ID)); renderPL(); },
+  plKirimWA: () => plKirimWA(),
+  plSalin: () => plSalin(),
   plEdit: (el) => bukaPL(el.dataset.id),
   plSimpan: () => simpanPL(),
   plHapus: () => hapusPL(),
@@ -2699,6 +2706,29 @@ const PL_TIER = [500, 1000, 2000, 4000, 8000];
 const PL_JASA = 'Jasa Sablon Saja';
 const PL_KEL = ['Gelas Plastik', 'Gelas PET', 'Gelas Injection', 'Paper Cup', PL_JASA];
 let PLE = { id: null, items: [] };
+const PL_PILIH = new Set();
+function renderKirimPL() {
+  const ada = new Set(lihat().HargaJual.map((r) => r.ID)); [...PL_PILIH].forEach((id) => { if (!ada.has(id)) PL_PILIH.delete(id); });
+  const n = PL_PILIH.size, tot = ada.size;
+  $('pl_kirim').style.display = tot ? '' : 'none';
+  $('pl_kirim').innerHTML = `<div class="n">${n ? n + ' gelas dipilih. Yang dikirim hanya harga jual (tanpa modal/margin).' : 'Centang gelas yang mau dikirim ke pelanggan.'}</div>`
+    + `<button class="bt" data-a="plKirimWA"${n ? '' : ' disabled'}>Kirim WhatsApp</button><button class="bt putih" data-a="plSalin"${n ? '' : ' disabled'}>Salin teks</button><button class="bt putih" data-a="plPilihSemua">${n === tot ? 'Kosongkan' : 'Pilih semua'}</button>`;
+}
+function teksPriceList() {
+  const rows = lihat().HargaJual.filter((r) => PL_PILIH.has(r.ID)).sort((a, b) => (Number(a.Urut) || 0) - (Number(b.Urut) || 0)), out = ['*PRICE LIST SABLON GELAS*'];
+  PL_KEL.concat(rows.map((r) => r.Kelompok).filter((k) => !PL_KEL.includes(k))).filter((k, i, a) => a.indexOf(k) === i).forEach((kel) => {
+    const rs = rows.filter((r) => r.Kelompok === kel); if (!rs.length) return;
+    out.push('', '*' + kel.toUpperCase() + '*');
+    rs.forEach((r) => { const T = plTier(r); out.push('', r.Nama + (kel === PL_JASA ? ' (bawa gelas sendiri)' : '')); T.forEach((t) => out.push(`${n0(t)} pcs : Rp ${n0(plHarga(r, t))}/pcs`)); });
+  });
+  return rows.length ? out.join('\n') : '';
+}
+function plKirimWA() { const t = teksPriceList(); if (!t) { pesan('Belum ada gelas yang dicentang.'); return; } window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank'); }
+async function plSalin() {
+  const t = teksPriceList(); if (!t) { pesan('Belum ada gelas yang dicentang.'); return; }
+  try { await navigator.clipboard.writeText(t); pesan('Price list disalin. Tinggal tempel.'); }
+  catch (e) { const x = document.createElement('textarea'); x.value = t; x.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(x); x.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (z) {} x.remove(); pesan(ok ? 'Price list disalin. Tinggal tempel.' : 'Gagal menyalin.'); }
+}
 const plIds = (r) => String(r.BarangIDs || '').split(',').map((x) => x.trim()).filter(Boolean);
 const plHarga = (r, t) => Number(r['H' + t]) || 0;
 const plTier = (r) => (r.Kelompok === PL_JASA ? PL_TIER : PL_TIER.slice(0, 3)).filter((t) => plHarga(r, t) > 0);
@@ -2734,7 +2764,7 @@ const plNamaBrg = (id) => { const b = lihat().Barang.find((x) => x.ID === id); r
 function renderPL() {
   const v = lihat(), batas = plBatas(), ent = plTerjual(), rows = v.HargaJual.slice().sort((a, b) => (Number(a.Urut) || 0) - (Number(b.Urut) || 0));
   if (document.activeElement !== $('pl_batas')) $('pl_batas').value = String(batas).replace('.', ',');
-  if (!rows.length) { $('pl_ringkas').textContent = ''; $('pl_list').innerHTML = '<div class="kosong">Price List masih kosong.<br><br><button class="bt" data-a="plIsi" style="padding:10px 18px">Isi dari Price List saya</button><br><br>atau ketuk + di kanan atas untuk menambah satu per satu.</div>'; pasangIkon(); return; }
+  if (!rows.length) { $('pl_ringkas').textContent = ''; renderKirimPL(); $('pl_list').innerHTML = '<div class="kosong">Price List masih kosong.<br><br><button class="bt" data-a="plIsi" style="padding:10px 18px">Isi dari Price List saya</button><br><br>atau ketuk + di kanan atas untuk menambah satu per satu.</div>'; pasangIkon(); return; }
   let butuh = 0, belum = 0; const html = [];
   PL_KEL.concat(rows.map((r) => r.Kelompok).filter((k) => !PL_KEL.includes(k))).filter((k, i, a) => a.indexOf(k) === i).forEach((kel) => {
     const rs = rows.filter((r) => r.Kelompok === kel); if (!rs.length) return;
@@ -2743,7 +2773,7 @@ function renderPL() {
       const e = plEval(r, ent, batas), m = e.m, ids = plIds(r);
       const perlu = e.tiers.filter((x) => x.st === 'tp' || x.st === 'rg'); if (perlu.length) butuh++; if (!m.ok) belum++;
       const sub = r.Kelompok === PL_JASA ? 'Bawa gelas sendiri (hanya jasa sablon)' : (ids.map(plNamaBrg).join(', ') || '') + (r.TutupID ? ' + tutup: ' + plNamaBrg(r.TutupID) : '');
-      let b = `<div class="plc" data-a="plEdit" data-id="${r.ID}"><div class="n">${esc(r.Nama)}</div>${sub ? `<div class="s">${esc(sub)}</div>` : ''}`;
+      let b = `<div class="plc" data-a="plEdit" data-id="${r.ID}"><button class="plck${PL_PILIH.has(r.ID) ? ' on' : ''}" data-a="plPilih" data-id="${r.ID}" aria-label="Pilih untuk dikirim">${PL_PILIH.has(r.ID) ? '✓' : ''}</button><div class="n">${esc(r.Nama)}</div>${sub ? `<div class="s">${esc(sub)}</div>` : ''}`;
       if (m.tanpaItem) b += '<div class="w">⚠ Belum tersambung ke item di menu Item, jadi modal tidak bisa dihitung.</div>';
       else if (m.sebagian || (!m.ok && ids.length)) b += '<div class="w">⚠ Ada item yang belum punya HPP (belum ada pembelian / stok awal ber-HPP).</div>';
       if (e.tiers.length) {
@@ -2760,7 +2790,7 @@ function renderPL() {
     });
   });
   $('pl_ringkas').textContent = `${rows.length} baris · ${butuh} perlu dikoreksi${belum ? ' · ' + belum + ' belum bisa dihitung (HPP/item)' : ''}. Margin = (harga − modal) ÷ harga.`;
-  $('pl_list').innerHTML = html.join(''); pasangIkon();
+  $('pl_list').innerHTML = html.join(''); renderKirimPL(); pasangIkon();
 }
 function renderChipsPL() { $('pl_chips').innerHTML = PLE.items.map((id) => `<span class="chipx">${esc(plNamaBrg(id))}<button data-a="plHapusItem" data-id="${id}" aria-label="Hapus">✕</button></span>`).join(''); }
 const plBacaForm = () => ({ Kelompok: $('pl_kel').value.trim() || 'Gelas Plastik', Nama: $('pl_nama').value.trim(), BarangIDs: PLE.items.join(','), TutupID: (() => { const b = cocokBarang($('pl_tutup').value); return b ? b.ID : ''; })(),
