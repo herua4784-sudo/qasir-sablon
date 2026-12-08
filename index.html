@@ -419,6 +419,7 @@
       <button class="bi" data-a="belanjaBersih" aria-label="Hapus yang sudah dicentang"><i data-ic="hapus"></i></button></div>
     <div class="isi">
       <div style="margin:12px 16px"><button class="bt putih" data-a="belanjaPilih" style="width:100%">+ Pilih dari Item &amp; Bahan</button></div>
+      <div id="bj_saran"></div>
       <div id="bj_list"></div>
       <div style="margin:14px 16px 90px"><button class="bt" data-a="belanjaWA" style="width:100%">Kirim lewat WhatsApp</button><button class="bt putih" data-a="belanjaSalin" style="width:100%;margin-top:10px">Salin sebagai Teks</button></div>
     </div>
@@ -627,7 +628,7 @@
 
 <script>
 'use strict';
-const VERSI = '5.82', API_MIN = 19;
+const VERSI = '5.83', API_MIN = 19;
 const K_ANTRE = 'qsg_antre_v2', K_SNAP = 'qsg_snap_v2';   // antrean (kecil, disimpan seketika) dan salinan data (besar, disimpan setelah sinkron)
 const K_OP = 'qsg_op';   // biaya operator per pcs yang terakhir dipakai (isian bawaan item berikutnya)
 const K_DATA = 'qsg_data_v1', K_CFG = 'qsg_cfg_v1', K_NOTA_LAMA = 'qsg_nota_v1', K_VIA = 'qsg_via';
@@ -2457,6 +2458,8 @@ const ACT = {
   belanjaBersih: () => belanjaBersih(),
   belanjaWA: () => belanjaWA(),
   belanjaSalin: () => belanjaSalin(),
+  belanjaSaran: (el) => belanjaSaran(el.dataset.n),
+  belanjaSaranSemua: () => belanjaSaran(null),
   belanjaKirim: () => belanjaKirim(),
   menuBuka: (el) => bukaDaftar(el.dataset.d),
   filter: () => { $('fl_bulan').value = F.bulan; $('fl_status').value = F.status; $('dlgFilter').showModal(); },
@@ -2605,8 +2608,8 @@ const SAT_BELANJA = ['pcs', 'dus', 'lembar', 'liter', 'drigen', 'botol', 'kodi',
 const teksJml = (r) => (r.q ? r.q + (r.u && /^[\d.,\s]+$/.test(r.q) ? ' ' + r.u : '') : '');
 function renderBelanja() {
   const a = bacaBelanja(), stokDaftar = {}; namaBelanja().forEach((x) => { stokDaftar[x.n.toLowerCase()] = 'stok ' + nf(x.st) + ' ' + x.sat; });
-  $('bj_list').innerHTML = a.length ? a.map((x) => `<div class="dk-row" style="padding:10px 16px;display:block"><div style="display:flex;align-items:center"><input type="checkbox" data-a="belanjaCek" data-id="${x.id}" ${x.ok ? 'checked' : ''} style="width:22px;height:22px;margin-right:12px;flex:none"><span data-a="belanjaCek" data-id="${x.id}" style="${x.ok ? 'text-decoration:line-through;color:#888' : ''}">${esc(x.t)}${stokDaftar[x.t.toLowerCase()] ? ' <small style="color:#888">· ' + stokDaftar[x.t.toLowerCase()] + '</small>' : ''}</span><button data-a="belanjaHapus" data-id="${x.id}" aria-label="Hapus"><i data-ic="hapus"></i></button></div><div style="display:flex;gap:8px;margin:8px 0 0 34px"><input class="bjq" data-id="${x.id}" value="${esc(x.q || '')}" placeholder="jumlah" inputmode="decimal" autocomplete="off" style="width:90px;text-align:center"><select class="bju" data-id="${x.id}" style="width:110px">${SAT_BELANJA.map((u) => `<option${(x.u || 'pcs') === u ? ' selected' : ''}>${u}</option>`).join('')}</select></div></div>`).join('') : '<div class="kosong">Daftar belanja masih kosong.<br>Ketuk "Pilih dari Item &amp; Bahan" untuk menambah.</div>';
-  pasangIkon();
+  $('bj_list').innerHTML = a.length ? a.map((x) => `<div class="dk-row" style="padding:10px 16px;display:block"><div style="display:flex;align-items:center"><input type="checkbox" data-a="belanjaCek" data-id="${x.id}" ${x.ok ? 'checked' : ''} style="width:22px;height:22px;margin-right:12px;flex:none"><span data-a="belanjaCek" data-id="${x.id}" style="${x.ok ? 'text-decoration:line-through;color:#888' : ''}">${esc(x.t)}${stokDaftar[x.t.toLowerCase()] ? ' <small style="color:#888">· ' + stokDaftar[x.t.toLowerCase()] + '</small>' : ''}</span><button data-a="belanjaHapus" data-id="${x.id}" aria-label="Hapus"><i data-ic="hapus"></i></button></div><div style="display:flex;gap:8px;margin:8px 0 0 34px"><input class="bjq" data-id="${x.id}" value="${esc(x.q || '')}" placeholder="jumlah" inputmode="decimal" autocomplete="off" style="width:90px;text-align:center"><select class="bju" data-id="${x.id}" style="width:110px">${(!x.u || SAT_BELANJA.includes(x.u) ? SAT_BELANJA : SAT_BELANJA.concat(x.u)).map((u) => `<option${(x.u || 'pcs') === u ? ' selected' : ''}>${esc(u)}</option>`).join('')}</select></div></div>`).join('') : '<div class="kosong">Daftar belanja masih kosong.<br>Ketuk "Pilih dari Item &amp; Bahan" untuk menambah.</div>';
+  renderSaranBelanja(); pasangIkon();
 }
 const namaBelanja = () => {
   const v = lihat(), m = new Map(), k = (n) => String(n).trim().toLowerCase();
@@ -2619,6 +2622,25 @@ function renderBelanjaPilih() {
   const q = $('bp_cari').value.trim().toLowerCase(), ada = new Set(bacaBelanja().map((r) => r.t.toLowerCase()));
   const hasil = namaBelanja().filter((x) => !q || x.n.toLowerCase().includes(q));
   $('bp_list').innerHTML = hasil.length ? hasil.map((x) => `<div class="dk-row" data-a="belanjaToggle" data-n="${esc(x.n)}"><span>${ada.has(x.n.toLowerCase()) ? '✓ ' : ''}${esc(x.n)} <small style="color:#888">${x.j}</small>${teksStokBelanja(x)}</span></div>`).join('') : '<div class="kosong">Tidak ada yang cocok.</div>';
+}
+// Saran belanja: item/bahan yang stoknya menipis. Jumlah saran = cukup untuk ±1,5 bulan pemakaian rata-rata (3 bulan terakhir), dikurangi sisa stok.
+const TARGET_BULAN_BELANJA = 1.5;
+function daftarSaranBelanja() {
+  const v = lihat(); _badgeV = null; perbaruiBadgeStok(v);
+  const a = [];
+  _menipisBarangList.forEach((x) => { const b = v.Barang.find((r) => r.ID === x.id), butuh = Math.max(0, x.avg * TARGET_BULAN_BELANJA - x.stok), isi = b ? Number(b.IsiPerDus) || 0 : 0;
+    a.push({ nama: x.nama, x, q: isi > 0 ? Math.ceil(butuh / isi) : Math.ceil(butuh), u: isi > 0 ? 'dus' : (x.satuan || 'pcs'), isi }); });
+  _menipisBahanList.forEach((x) => { const butuh = Math.max(0, x.avg * TARGET_BULAN_BELANJA - x.stok); a.push({ nama: x.nama, x, q: Math.ceil(butuh), u: x.satuan || 'pcs', isi: 0 }); });
+  return a.filter((r) => r.q > 0);
+}
+function renderSaranBelanja() {
+  const ada = new Set(bacaBelanja().map((r) => r.t.toLowerCase())), saran = daftarSaranBelanja().filter((r) => !ada.has(r.nama.toLowerCase()));
+  $('bj_saran').innerHTML = saran.length ? `<div class="plk">SARAN: PERLU DIBELI (${saran.length}) <button class="bt putih" data-a="belanjaSaranSemua" style="float:right;padding:2px 10px;font-size:12px;min-height:0;height:auto">Tambah semua</button></div>` + saran.map((r) => `<div class="dk-row" data-a="belanjaSaran" data-n="${esc(r.nama)}" style="padding:10px 16px;display:block"><div style="display:flex;justify-content:space-between"><span>+ ${esc(r.nama)}</span><b>${nf(r.q)} ${esc(r.u)}</b></div><div style="font-size:13px;color:#b91c1c">${teksMenipis(r.x)}</div></div>`).join('') : '';
+}
+function belanjaSaran(nama) {
+  const ada = new Set(bacaBelanja().map((r) => r.t.toLowerCase())), a = bacaBelanja();
+  daftarSaranBelanja().filter((r) => (nama === null || r.nama === nama) && !ada.has(r.nama.toLowerCase())).forEach((r) => a.push({ id: uid(), t: r.nama, ok: false, q: String(r.q), u: r.u }));
+  simpanBelanja(a); renderBelanja();
 }
 function belanjaToggle(nama) {
   const a = bacaBelanja(), k = a.findIndex((r) => r.t.toLowerCase() === String(nama).toLowerCase());
