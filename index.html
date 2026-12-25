@@ -631,7 +631,7 @@
 
 <script>
 'use strict';
-const VERSI = '5.88', API_MIN = 19;
+const VERSI = '5.89', API_MIN = 19;
 const K_ANTRE = 'qsg_antre_v2', K_SNAP = 'qsg_snap_v2';   // antrean (kecil, disimpan seketika) dan salinan data (besar, disimpan setelah sinkron)
 const K_OP = 'qsg_op';   // biaya operator per pcs yang terakhir dipakai (isian bawaan item berikutnya)
 const K_DATA = 'qsg_data_v1', K_CFG = 'qsg_cfg_v1', K_NOTA_LAMA = 'qsg_nota_v1', K_VIA = 'qsg_via';
@@ -2227,7 +2227,7 @@ function lapLabaJual(v) {
     out.push(R(esc(o.Pelanggan), warnaAngka(lb), 'tebal', `${esc(o.NoInvoice || '')} · ${tglDMY(o.Tanggal)}<br>Total ${n0(o.Total)} − modal ${n0(o.Modal)} − operator ${n0(o.BiayaOperator)}<br>Margin ${mg(lb, o.Total)}`));
     o.Items.forEach((it) => {
       const sb = subItem(it), pc = pcsItem(it), lbI = sb - it.Modal - (Number(it.BiayaOperator) || 0);
-      out.push(R(`<span style="padding-left:14px">${esc(it.Deskripsi)}</span>`, warnaAngka(lbI), '', `<span style="padding-left:14px">${nf(pc)} pcs · jual ${n0(sb)}<br></span><span style="padding-left:14px">modal gelas ${n0(it.Modal)} (${pc ? nf(it.Modal / pc) : '-'}/pcs) · operator ${n0(it.BiayaOperator)}<br></span><span style="padding-left:14px">margin ${mg(lbI, sb)}${it.TanpaHPP ? ' · ⚠ belum ada HPP' : ''}</span>`));
+      out.push(R(`<span style="padding-left:14px">${esc(it.Deskripsi)}</span>`, warnaAngka(lbI), '', `<span style="padding-left:14px">${nf(pc)} pcs · jual ${n0(sb)}${sb > 0 && pc ? ' (' + nf(sb / pc) + '/pcs)' : ''}<br></span><span style="padding-left:14px">modal gelas ${n0(it.Modal)} (${pc ? nf(it.Modal / pc) : '-'}/pcs) · operator ${n0(it.BiayaOperator)}<br></span><span style="padding-left:14px">margin ${mg(lbI, sb)}${it.TanpaHPP ? ' · ⚠ belum ada HPP' : ''}</span>`));
     });
   });
   return out;
